@@ -1,3 +1,13 @@
+const board = document.querySelector(".board");
+const profileChoice = board.querySelector("#profile-choose");
+const profileCheck = board.querySelector("#profile-check");
+const profileQuestion = profileCheck.querySelector("h2");
+const profileButtons = [...profileChoice.querySelectorAll("[data-profile]")];
+const profileError = profileCheck.querySelector(".storage-error");
+const welcome = board.querySelector(".welcome");
+const tileGrid = board.querySelector(".tiles");
+const profileKey = "cordoba-2027:perfil";
+
 const dialog = document.querySelector(".tile-dialog");
 const form = dialog.querySelector(".tile-form");
 const heading = dialog.querySelector("#dialog-title");
@@ -7,11 +17,66 @@ const options = dialog.querySelector(".person-options");
 const people = [...options.querySelectorAll("button")];
 const confirm = dialog.querySelector(".confirm-tile");
 const error = dialog.querySelector(".storage-error");
-const tiles = [...document.querySelectorAll(".tiles button")];
+const tiles = [...tileGrid.querySelectorAll("button")];
 const storagePrefix = "cordoba-2027:casillero:";
 
 let activeNumber;
 let selectedPerson;
+let pendingProfile;
+
+function readProfile() {
+  try {
+    const profile = localStorage.getItem(profileKey);
+    return profileButtons.find((button) => button.dataset.profile === profile)?.dataset.profile;
+  } catch {
+    return undefined;
+  }
+}
+
+function showBoard(profile) {
+  welcome.textContent = `Hola ${profile}`;
+  board.dataset.profileStep = "game";
+  profileChoice.hidden = true;
+  profileCheck.hidden = true;
+  welcome.hidden = false;
+  tileGrid.hidden = false;
+}
+
+for (const button of profileButtons) {
+  button.addEventListener("click", () => {
+    pendingProfile = button.dataset.profile;
+    profileQuestion.textContent = `¿Sos ${pendingProfile}?`;
+    board.dataset.profileStep = "confirm";
+    profileError.hidden = true;
+    profileChoice.hidden = true;
+    profileCheck.hidden = false;
+    profileQuestion.focus({ preventScroll: true });
+  });
+}
+
+profileCheck.querySelector("#profile-reject").addEventListener("click", () => {
+  pendingProfile = undefined;
+  board.dataset.profileStep = "choose";
+  profileCheck.hidden = true;
+  profileChoice.hidden = false;
+  profileChoice.querySelector("h2").focus({ preventScroll: true });
+});
+
+profileCheck.querySelector("#profile-accept").addEventListener("click", () => {
+  if (!pendingProfile) return;
+  try {
+    localStorage.setItem(profileKey, pendingProfile);
+  } catch {
+    profileError.hidden = false;
+    return;
+  }
+  showBoard(pendingProfile);
+  pendingProfile = undefined;
+  welcome.focus({ preventScroll: true });
+});
+
+const savedProfile = readProfile();
+if (savedProfile) showBoard(savedProfile);
 
 function readTile(number) {
   try {

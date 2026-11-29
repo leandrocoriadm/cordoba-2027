@@ -3,20 +3,38 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
-  <meta name="theme-color" content="#faf5eb">
+  <meta name="theme-color" content="#67b4d2">
   <title>Cordoba 2027</title>
   <link rel="stylesheet" href="styles.css">
   <script defer src="loteria.js"></script>
 </head>
 <body>
-  <main class="board">
+  <main class="board" data-profile-step="choose">
     <header>
       <h1 class="board-title">
         <img src="cba2027.png" alt="Córdoba 2027" width="1217" height="1080">
       </h1>
     </header>
 
-    <section class="tiles" aria-label="Casilleros de la lotería">
+    <section class="profile-screen" id="profile-choose" aria-labelledby="profile-question">
+      <h2 id="profile-question" tabindex="-1">¿Quién sos?</h2>
+      <div class="profile-options">
+        <button type="button" data-profile="Lean">Lean</button>
+        <button type="button" data-profile="Ori">Ori</button>
+      </div>
+    </section>
+
+    <section class="profile-screen" id="profile-check" aria-labelledby="profile-confirm-question" hidden>
+      <h2 id="profile-confirm-question" tabindex="-1"></h2>
+      <div class="profile-actions">
+        <button type="button" id="profile-accept">soy ese</button>
+        <button type="button" id="profile-reject">no, mejor no</button>
+      </div>
+      <p class="storage-error" role="alert" hidden>No se pudo guardar el perfil en el navegador. Volvé a intentar.</p>
+    </section>
+
+    <h2 class="welcome" tabindex="-1" hidden></h2>
+    <section class="tiles" aria-label="Casilleros de la lotería" hidden>
       <button type="button">1</button>
       <button type="button">2</button>
       <button type="button">3</button>

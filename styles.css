@@ -41,11 +41,100 @@ body {
   filter: drop-shadow(0 2px 4px rgb(32 88 114 / 30%));
 }
 
+.board:not([data-profile-step="game"]) {
+  overflow: clip;
+}
+
+.board:not([data-profile-step="game"]) .board-title {
+  margin-top: 20cqi;
+}
+
+.board:not([data-profile-step="game"]) .board-title img {
+  width: 120%;
+  height: 58cqi;
+}
+
+.profile-screen {
+  width: 95%;
+  margin: 14cqi auto 0;
+  text-align: center;
+}
+
+.profile-screen h2 {
+  width: fit-content;
+  margin: 0 auto 5.6cqi;
+  padding: 0 0.6cqi 0.5cqi;
+  border-bottom: 2px solid #5aa5c2;
+  color: var(--ink);
+  font-size: clamp(1.5rem, 9.1cqi, 2.8rem);
+  letter-spacing: -0.045em;
+  line-height: 1.05;
+}
+
+.profile-options,
+.profile-actions {
+  display: grid;
+  gap: 2.6cqi;
+}
+
+.profile-options {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.profile-screen button {
+  border: 0;
+  border-radius: 3.3cqi;
+  background: linear-gradient(180deg, rgb(221 244 251 / 58%), #a0cfe2);
+  box-shadow: inset 0 0 0 2px rgb(41 111 145 / 24%);
+  color: var(--ink);
+  font: 400 clamp(1.4rem, 9.3cqi, 2.95rem) / 1.1 "Helvetica Neue", Arial, sans-serif;
+  letter-spacing: -0.04em;
+  cursor: pointer;
+}
+
+.profile-options button {
+  min-height: 34cqi;
+  font-weight: 700;
+}
+
+.profile-actions button {
+  min-height: 16cqi;
+}
+
+#profile-accept {
+  background: linear-gradient(135deg, #286585, #377b9a);
+  box-shadow: none;
+  color: var(--ice);
+}
+
+.welcome {
+  width: 70%;
+  margin: 3.2cqi auto 0;
+  padding-bottom: 1cqi;
+  border-bottom: 2px solid var(--ice);
+  color: var(--ice);
+  font-size: clamp(1.375rem, 8.1cqi, 2.5rem);
+  font-weight: 400;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+  text-align: center;
+  text-shadow: 0 1px 2px rgb(35 77 100 / 45%);
+}
+
+.board :is(.profile-screen, .welcome, .tiles):not([hidden]) {
+  animation: block-enter 320ms var(--ease-out) both;
+}
+
+.board [hidden] {
+  display: none;
+}
+
 .tiles {
   display: grid;
+  width: 97%;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 2.6cqi 2.2cqi;
-  margin-top: 2cqi;
+  margin: 5.2cqi auto 0;
 }
 
 .tiles button {
@@ -65,25 +154,25 @@ body {
   cursor: pointer;
 }
 
-.tiles button:focus-visible {
+:is(.tiles, .profile-screen) button:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
-:is(.tiles, .tile-dialog) button {
+:is(.board, .tile-dialog) button {
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
   transition: scale 240ms var(--ease-out), filter 240ms var(--ease-out);
 }
 
-:is(.tiles, .tile-dialog) button:active {
+:is(.board, .tile-dialog) button:active {
   scale: 0.95;
   filter: brightness(0.94);
   transition-duration: 90ms;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  :is(.tiles, .tile-dialog) button:hover:not(:active) {
+  :is(.board, .tile-dialog) button:hover:not(:active) {
     filter: brightness(1.04);
   }
 }
@@ -420,7 +509,7 @@ body:has(.tile-dialog[open]) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :is(.tiles, .tile-dialog) button,
+  :is(.board, .tile-dialog) button,
   .tile-dialog,
   .tile-dialog[open],
   .tile-dialog::backdrop,
@@ -432,11 +521,12 @@ body:has(.tile-dialog[open]) {
     transition: none;
   }
 
-  .tile-dialog[open] :is(.tile-form, h2, .clue-field, .person-options button, .close-dialog, .confirm-tile:not([hidden])) {
+  .tile-dialog[open] :is(.tile-form, h2, .clue-field, .person-options button, .close-dialog, .confirm-tile:not([hidden])),
+  .board :is(.profile-screen, .welcome, .tiles):not([hidden]) {
     animation: none;
   }
 
-  :is(.tiles, .tile-dialog) button:active {
+  :is(.board, .tile-dialog) button:active {
     scale: 1;
   }
 }
