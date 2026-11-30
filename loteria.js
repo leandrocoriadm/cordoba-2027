@@ -4,8 +4,14 @@ const profileCheck = board.querySelector("#profile-check");
 const profileQuestion = profileCheck.querySelector("h2");
 const profileButtons = [...profileChoice.querySelectorAll("[data-profile]")];
 const profileError = profileCheck.querySelector(".storage-error");
-const welcome = board.querySelector(".welcome");
-const tileGrid = board.querySelector(".tiles");
+const game = board.querySelector(".game-panel");
+const welcome = game.querySelector(".welcome");
+const score = game.querySelector(".found-count");
+const scoreNumber = score.querySelector("strong");
+const scoreSuffix = score.querySelector("span");
+const editToggle = game.querySelector(".edit-toggle");
+const backError = game.querySelector(".storage-error");
+const tileGrid = game.querySelector(".tiles");
 const profileKey = "cordoba-2027:perfil";
 
 const dialog = document.querySelector(".tile-dialog");
@@ -23,6 +29,7 @@ const storagePrefix = "cordoba-2027:casillero:";
 let activeNumber;
 let selectedPerson;
 let pendingProfile;
+let currentProfile;
 
 function readProfile() {
   try {
@@ -34,18 +41,41 @@ function readProfile() {
 }
 
 function showBoard(profile) {
+  currentProfile = profile;
   welcome.textContent = `Hola ${profile}`;
+  board.removeAttribute("data-intro");
   board.dataset.profileStep = "game";
   profileChoice.hidden = true;
   profileCheck.hidden = true;
-  welcome.hidden = false;
-  tileGrid.hidden = false;
+  updateScore();
+  game.hidden = false;
+}
+
+function showProfileChoice() {
+  pendingProfile = undefined;
+  board.dataset.profileStep = "choose";
+  profileCheck.hidden = true;
+  game.hidden = true;
+  profileChoice.hidden = false;
+  profileChoice.querySelector("h2").focus({ preventScroll: true });
+}
+
+function updateScore() {
+  const count = tiles.filter((button) => button.dataset.owner === currentProfile).length;
+  scoreNumber.textContent = count;
+  scoreSuffix.textContent = count === 1 ? "objeto" : "objetos";
+}
+
+function setEditing(editing) {
+  game.toggleAttribute("data-editing", editing);
+  editToggle.setAttribute("aria-pressed", String(editing));
 }
 
 for (const button of profileButtons) {
   button.addEventListener("click", () => {
     pendingProfile = button.dataset.profile;
     profileQuestion.textContent = `¿Sos ${pendingProfile}?`;
+    board.removeAttribute("data-intro");
     board.dataset.profileStep = "confirm";
     profileError.hidden = true;
     profileChoice.hidden = true;
@@ -54,13 +84,7 @@ for (const button of profileButtons) {
   });
 }
 
-profileCheck.querySelector("#profile-reject").addEventListener("click", () => {
-  pendingProfile = undefined;
-  board.dataset.profileStep = "choose";
-  profileCheck.hidden = true;
-  profileChoice.hidden = false;
-  profileChoice.querySelector("h2").focus({ preventScroll: true });
-});
+profileCheck.querySelector("#profile-reject").addEventListener("click", showProfileChoice);
 
 profileCheck.querySelector("#profile-accept").addEventListener("click", () => {
   if (!pendingProfile) return;
@@ -75,8 +99,20 @@ profileCheck.querySelector("#profile-accept").addEventListener("click", () => {
   welcome.focus({ preventScroll: true });
 });
 
-const savedProfile = readProfile();
-if (savedProfile) showBoard(savedProfile);
+game.querySelector(".profile-back").addEventListener("click", () => {
+  try {
+    localStorage.removeItem(profileKey);
+  } catch {
+    backError.hidden = false;
+    return;
+  }
+  backError.hidden = true;
+  currentProfile = undefined;
+  setEditing(false);
+  showProfileChoice();
+});
+
+editToggle.addEventListener("click", () => setEditing(!game.hasAttribute("data-editing")));
 
 function readTile(number) {
   try {
@@ -110,13 +146,15 @@ function renderSelection(foundBy) {
 
 function openTile(number) {
   const tile = readTile(number);
+  const editing = game.hasAttribute("data-editing");
+  const assigning = Boolean(tile) && !editing;
   activeNumber = number;
   selectedPerson = null;
-  dialog.dataset.mode = tile ? "assign" : "create";
-  heading.textContent = tile ? tile.clue : "Que hay\nque encontrar?";
-  field.hidden = Boolean(tile);
-  clue.value = "";
-  options.hidden = !tile;
+  dialog.dataset.mode = assigning ? "assign" : editing ? "edit" : "create";
+  heading.textContent = assigning ? tile.clue : editing ? "Editar pista" : "Que hay\nque encontrar?";
+  field.hidden = assigning;
+  clue.value = editing ? tile?.clue ?? "" : "";
+  options.hidden = !assigning;
   renderSelection(tile?.owner);
   confirm.hidden = true;
   error.hidden = true;
@@ -125,6 +163,7 @@ function openTile(number) {
 
 tiles.forEach((button, index) => {
   const number = index + 1;
+  button.style.setProperty("--tile-index", index);
   renderTile(button, number);
   button.addEventListener("click", () => openTile(number));
 });
@@ -148,9 +187,12 @@ form.addEventListener("submit", (event) => {
   event.preventDefault();
   if (confirm.hidden) return;
 
-  const tile = dialog.dataset.mode === "create"
-    ? { clue: clue.value.trim() }
-    : { clue: heading.textContent, owner: selectedPerson };
+  const current = readTile(activeNumber);
+  const assigning = dialog.dataset.mode === "assign";
+  const tile = {
+    clue: assigning ? current?.clue ?? heading.textContent : clue.value.trim(),
+    owner: assigning ? selectedPerson : current?.owner
+  };
 
   try {
     localStorage.setItem(storagePrefix + activeNumber, JSON.stringify(tile));
@@ -160,6 +202,7 @@ form.addEventListener("submit", (event) => {
   }
 
   renderTile(tiles[activeNumber - 1], activeNumber);
+  updateScore();
   dialog.close();
 });
 
@@ -172,5 +215,9 @@ dialog.addEventListener("click", (event) => {
 window.addEventListener("storage", (event) => {
   if (event.key === null || event.key.startsWith(storagePrefix)) {
     tiles.forEach((button, index) => renderTile(button, index + 1));
+    updateScore();
   }
 });
+
+const savedProfile = readProfile();
+if (savedProfile) showBoard(savedProfile);

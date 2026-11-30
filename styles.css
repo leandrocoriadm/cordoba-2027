@@ -3,8 +3,8 @@
 }
 
 :root {
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in: cubic-bezier(0.55, 0, 0.85, 0.45);
+  --ease-soft: cubic-bezier(0.33, 0.12, 0.28, 1);
   --sky: #67b4d2;
   --ice: #f5fbfe;
   --ink: #234d64;
@@ -18,13 +18,27 @@ body {
 }
 
 .board {
+  position: relative;
+  isolation: isolate;
   container-type: inline-size;
   width: min(100%, 537px);
   min-height: 100vh;
   min-height: 100svh;
   margin-inline: auto;
   padding: min(7.2vw, 39px) clamp(12px, 3.72vw, 20px) 32px;
+  background: #fff;
+}
+
+.board::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
   background: linear-gradient(180deg, var(--sky) 0%, var(--ice) 69%);
+  content: "";
+}
+
+.board[data-profile-step="game"] {
+  padding-top: min(15.6vw, 84px);
 }
 
 .board-title {
@@ -35,8 +49,8 @@ body {
 
 .board-title img {
   display: block;
-  width: 85%;
-  height: 40cqi;
+  width: 81%;
+  height: 38cqi;
   object-fit: cover;
   filter: drop-shadow(0 2px 4px rgb(32 88 114 / 30%));
 }
@@ -50,13 +64,13 @@ body {
 }
 
 .board:not([data-profile-step="game"]) .board-title img {
-  width: 120%;
-  height: 58cqi;
+  width: 118%;
+  height: 56cqi;
 }
 
 .profile-screen {
-  width: 95%;
-  margin: 14cqi auto 0;
+  width: 85%;
+  margin: 15cqi auto 0;
   text-align: center;
 }
 
@@ -66,7 +80,7 @@ body {
   padding: 0 0.6cqi 0.5cqi;
   border-bottom: 2px solid #5aa5c2;
   color: var(--ink);
-  font-size: clamp(1.5rem, 9.1cqi, 2.8rem);
+  font-size: clamp(1.5rem, 8.6cqi, 2.65rem);
   letter-spacing: -0.045em;
   line-height: 1.05;
 }
@@ -87,13 +101,13 @@ body {
   background: linear-gradient(180deg, rgb(221 244 251 / 58%), #a0cfe2);
   box-shadow: inset 0 0 0 2px rgb(41 111 145 / 24%);
   color: var(--ink);
-  font: 400 clamp(1.4rem, 9.3cqi, 2.95rem) / 1.1 "Helvetica Neue", Arial, sans-serif;
+  font: 400 clamp(1.4rem, 8.6cqi, 2.7rem) / 1.1 "Helvetica Neue", Arial, sans-serif;
   letter-spacing: -0.04em;
   cursor: pointer;
 }
 
 .profile-options button {
-  min-height: 34cqi;
+  min-height: 31cqi;
   font-weight: 700;
 }
 
@@ -102,26 +116,79 @@ body {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .board[data-profile-step="choose"] :is(.board-title img, #profile-choose h2, #profile-choose button) {
+  .board :is(.board-title img, .profile-screen h2, .profile-screen button, .welcome, .found-count, .board-control, .tiles button) {
     --enter-distance: 4px;
-    animation: block-enter 480ms cubic-bezier(0.33, 0.12, 0.28, 1) var(--enter-delay, 0ms) backwards;
+    animation: block-enter var(--enter-duration, 660ms) var(--ease-soft) var(--enter-delay, 0ms) backwards;
   }
 
-  #profile-choose h2 {
-    --enter-delay: 70ms;
+  .board[data-profile-step="confirm"] .board-title img {
+    animation: none;
   }
 
-  .profile-options button {
-    --enter-delay: 125ms;
+  .profile-screen h2 {
+    --enter-delay: 95ms;
   }
 
-  .profile-options button + button {
-    --enter-delay: 180ms;
+  .profile-screen button {
+    --enter-delay: 165ms;
+  }
+
+  .profile-screen button + button {
+    --enter-delay: 245ms;
+  }
+
+  body:has(.board[data-intro]) {
+    background: #fff;
+  }
+
+  .board[data-intro]::before {
+    animation: dialog-fade-in 1900ms var(--ease-soft) backwards;
+  }
+
+  .board[data-intro] .board-title img {
+    --enter-delay: 500ms;
+    --enter-duration: 2450ms;
+  }
+
+  .board[data-intro] #profile-choose h2 {
+    --enter-delay: 2050ms;
+    --enter-duration: 1550ms;
+  }
+
+  .board[data-intro] .profile-options button {
+    --enter-delay: 3000ms;
+    --enter-duration: 1500ms;
+  }
+
+  .board[data-intro] .profile-options button + button {
+    --enter-delay: 3500ms;
+  }
+
+  .welcome {
+    --enter-delay: 150ms;
+  }
+
+  .found-count {
+    --enter-delay: 260ms;
+  }
+
+  .board-control {
+    --enter-delay: 320ms;
+  }
+
+  .tiles button {
+    --enter-delay: calc(420ms + var(--tile-index, 0) * 65ms);
   }
 }
 
+.profile-actions {
+  width: 93%;
+  margin-inline: auto;
+  gap: 4cqi;
+}
+
 .profile-actions button {
-  min-height: 16cqi;
+  min-height: 14cqi;
 }
 
 #profile-accept {
@@ -131,12 +198,12 @@ body {
 }
 
 .welcome {
-  width: 70%;
-  margin: 3.2cqi auto 0;
+  width: 43%;
+  margin: 5.3cqi auto 0;
   padding-bottom: 1cqi;
   border-bottom: 2px solid var(--ice);
   color: var(--ice);
-  font-size: clamp(1.375rem, 8.1cqi, 2.5rem);
+  font-size: clamp(1.375rem, 7.3cqi, 2.3rem);
   font-weight: 400;
   letter-spacing: -0.035em;
   line-height: 1.1;
@@ -144,8 +211,53 @@ body {
   text-shadow: 0 1px 2px rgb(35 77 100 / 45%);
 }
 
-.board :is(#profile-check, .welcome, .tiles):not([hidden]) {
-  animation: block-enter 320ms var(--ease-out) both;
+.game-summary {
+  position: relative;
+  text-align: center;
+}
+
+.found-count {
+  width: 50%;
+  margin: 2cqi auto 0;
+  color: var(--ice);
+  font-size: clamp(1rem, 6.2cqi, 2rem);
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+  text-shadow: 0 1px 2px rgb(35 77 100 / 45%);
+}
+
+.board-control {
+  position: absolute;
+  display: grid;
+  width: max(44px, 10cqi);
+  aspect-ratio: 1;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  background: #b5e5f3;
+  color: #306b86;
+  cursor: pointer;
+}
+
+.board-control svg {
+  width: 60%;
+}
+
+.profile-back {
+  top: max(12px, 5cqi);
+  left: max(12px, 5.8cqi);
+  border-radius: 50%;
+}
+
+.edit-toggle {
+  top: 0;
+  right: max(-20px, -3.72vw);
+  border-radius: 12px 0 0 12px;
+}
+
+.edit-toggle[aria-pressed="true"] {
+  background: #306b86;
+  color: var(--ice);
 }
 
 .board [hidden] {
@@ -154,10 +266,15 @@ body {
 
 .tiles {
   display: grid;
-  width: 97%;
+  width: 84.5%;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 2.6cqi 2.2cqi;
-  margin: 5.2cqi auto 0;
+  margin: 6.8cqi auto 0;
+  transition: filter 420ms var(--ease-soft);
+}
+
+.game-panel[data-editing] .tiles {
+  filter: brightness(0.82);
 }
 
 .tiles button {
@@ -171,13 +288,13 @@ body {
   background: linear-gradient(180deg, rgb(103 180 210 / 30%), rgb(83 161 194 / 65%));
   box-shadow: inset 0 2px 2px rgb(32 95 127 / 35%), inset 0 0 0 1px rgb(41 111 145 / 18%);
   color: var(--ice);
-  font: 800 clamp(1.45rem, 10.8cqi, 3.375rem) / 1 "Helvetica Neue", Arial, sans-serif;
+  font: 800 clamp(1.35rem, 9cqi, 2.85rem) / 1 "Helvetica Neue", Arial, sans-serif;
   letter-spacing: -0.055em;
   text-shadow: 0 1px 2px rgb(35 77 100 / 55%);
   cursor: pointer;
 }
 
-:is(.tiles, .profile-screen) button:focus-visible {
+.board button:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
@@ -185,13 +302,13 @@ body {
 :is(.board, .tile-dialog) button {
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
-  transition: scale 240ms var(--ease-out), filter 240ms var(--ease-out);
+  transition: scale 360ms var(--ease-soft), filter 360ms var(--ease-soft);
 }
 
 :is(.board, .tile-dialog) button:active {
-  scale: 0.95;
-  filter: brightness(0.94);
-  transition-duration: 90ms;
+  scale: 0.97;
+  filter: brightness(0.96);
+  transition-duration: 135ms;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -257,7 +374,7 @@ body:has(.tile-dialog[open]) {
 
 .tile-dialog[open]::backdrop {
   opacity: 1;
-  transition: opacity 320ms var(--ease-out);
+  transition: opacity 460ms var(--ease-soft);
 }
 
 @starting-style {
@@ -279,19 +396,20 @@ body:has(.tile-dialog[open]) {
 .tile-dialog[open] .tile-form {
   translate: 0;
   scale: 1;
-  transition: translate 420ms var(--ease-out), scale 420ms var(--ease-out);
-  animation: dialog-fade-in 280ms var(--ease-out) both;
+  transition: translate 570ms var(--ease-soft), scale 570ms var(--ease-soft);
+  animation: dialog-fade-in 500ms var(--ease-soft) both;
 }
 
 @starting-style {
   .tile-dialog[open] .tile-form {
-    translate: 0 18px;
-    scale: 0.93;
+    translate: 0 9px;
+    scale: 0.97;
   }
 }
 
 .tile-dialog[open] :is(h2, .clue-field, .close-dialog) {
-  animation: block-enter 360ms var(--ease-out) var(--enter-delay, 65ms) both;
+  --enter-distance: 5px;
+  animation: block-enter 485ms var(--ease-soft) var(--enter-delay, 65ms) both;
 }
 
 .tile-dialog .clue-field {
@@ -318,7 +436,7 @@ body:has(.tile-dialog[open]) {
   }
 }
 
-.tile-dialog[data-mode="create"] .tile-form {
+.tile-dialog:not([data-mode="assign"]) .tile-form {
   margin-top: max(30px, min(28svh, calc(100dvh - min(105vw, 560px))));
 }
 
@@ -354,7 +472,7 @@ body:has(.tile-dialog[open]) {
   outline: none;
 }
 
-.tile-dialog[data-mode="create"] h2 {
+.tile-dialog:not([data-mode="assign"]) h2 {
   min-height: 28cqi;
   padding-block: 2.5cqi;
   background: transparent;
@@ -448,7 +566,7 @@ body:has(.tile-dialog[open]) {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 4.2cqi;
-  transition: grid-template-columns 360ms var(--ease-out), gap 360ms var(--ease-out);
+  transition: grid-template-columns 500ms var(--ease-soft), gap 500ms var(--ease-soft);
 }
 
 .person-options[data-selected="Lean"] {
@@ -472,18 +590,19 @@ body:has(.tile-dialog[open]) {
   font-size: clamp(1.375rem, 9.45cqi, 2.65rem);
   font-weight: 700;
   letter-spacing: -0.04em;
-  transition: scale 240ms var(--ease-out), filter 240ms var(--ease-out),
-    visibility 0s, opacity 180ms var(--ease-out);
+  transition: scale 360ms var(--ease-soft), filter 360ms var(--ease-soft),
+    visibility 0s, opacity 220ms var(--ease-soft);
 }
 
 .person-options button[inert] {
   visibility: hidden;
   opacity: 0;
-  transition: opacity 120ms ease-out, visibility 0s 120ms;
+  transition: opacity 190ms var(--ease-soft), visibility 0s 190ms;
 }
 
 .tile-dialog[open] .person-options button:where(:not([inert])) {
-  animation: block-enter 330ms var(--ease-out) var(--enter-delay, 125ms) backwards;
+  --enter-distance: 5px;
+  animation: block-enter 485ms var(--ease-soft) var(--enter-delay, 125ms) backwards;
 }
 
 .person-options [data-person="Ori"] {
@@ -515,8 +634,8 @@ body:has(.tile-dialog[open]) {
 }
 
 .tile-dialog[open] .confirm-tile:not([hidden]) {
-  --enter-distance: -12px;
-  animation: block-enter 340ms var(--ease-out) 45ms both;
+  --enter-distance: -6px;
+  animation: block-enter 485ms var(--ease-soft) 70ms both;
 }
 
 .storage-error {
@@ -533,6 +652,7 @@ body:has(.tile-dialog[open]) {
 
 @media (prefers-reduced-motion: reduce) {
   :is(.board, .tile-dialog) button,
+  .tiles,
   .tile-dialog,
   .tile-dialog[open],
   .tile-dialog::backdrop,
@@ -544,8 +664,7 @@ body:has(.tile-dialog[open]) {
     transition: none;
   }
 
-  .tile-dialog[open] :is(.tile-form, h2, .clue-field, .person-options button, .close-dialog, .confirm-tile:not([hidden])),
-  .board :is(#profile-check, .welcome, .tiles):not([hidden]) {
+  .tile-dialog[open] :is(.tile-form, h2, .clue-field, .person-options button, .close-dialog, .confirm-tile:not([hidden])) {
     animation: none;
   }
 
