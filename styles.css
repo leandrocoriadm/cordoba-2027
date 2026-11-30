@@ -97,6 +97,29 @@ body {
   font-weight: 700;
 }
 
+#profile-choose :is(h2, button) {
+  color: #397e99;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .board[data-profile-step="choose"] :is(.board-title img, #profile-choose h2, #profile-choose button) {
+    --enter-distance: 4px;
+    animation: block-enter 480ms cubic-bezier(0.33, 0.12, 0.28, 1) var(--enter-delay, 0ms) backwards;
+  }
+
+  #profile-choose h2 {
+    --enter-delay: 70ms;
+  }
+
+  .profile-options button {
+    --enter-delay: 125ms;
+  }
+
+  .profile-options button + button {
+    --enter-delay: 180ms;
+  }
+}
+
 .profile-actions button {
   min-height: 16cqi;
 }
@@ -121,7 +144,7 @@ body {
   text-shadow: 0 1px 2px rgb(35 77 100 / 45%);
 }
 
-.board :is(.profile-screen, .welcome, .tiles):not([hidden]) {
+.board :is(#profile-check, .welcome, .tiles):not([hidden]) {
   animation: block-enter 320ms var(--ease-out) both;
 }
 
@@ -522,7 +545,7 @@ body:has(.tile-dialog[open]) {
   }
 
   .tile-dialog[open] :is(.tile-form, h2, .clue-field, .person-options button, .close-dialog, .confirm-tile:not([hidden])),
-  .board :is(.profile-screen, .welcome, .tiles):not([hidden]) {
+  .board :is(#profile-check, .welcome, .tiles):not([hidden]) {
     animation: none;
   }
 
