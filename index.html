@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#67b4d2">
   <title>Cordoba 2027</title>
   <link rel="stylesheet" href="styles.css">
-  <script defer src="loteria.js"></script>
+  <script defer id="loteria-script" src="loteria.js" data-project-url="" data-publishable-key=""></script>
 </head>
 <body>
   <main class="board" data-profile-step="choose" data-intro>
@@ -48,6 +48,16 @@
           </svg>
         </button>
       </div>
+      <section class="shared-board" aria-label="Tablero compartido" hidden>
+        <form class="shared-connect" hidden>
+          <label for="board-code">Código del tablero compartido</label>
+          <p>Ingresá el mismo código en los dos celulares. Las pistas de este navegador se copian a las casillas que estén libres.</p>
+          <input id="board-code" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="36" required>
+          <button type="submit">Conectar</button>
+        </form>
+        <p class="shared-status" role="status"></p>
+        <p class="shared-import" hidden></p>
+      </section>
       <p class="storage-error" role="alert" hidden></p>
       <p id="tile-hold-help" hidden>Mantené pulsada la casilla dos segundos para quitar al ganador. Con teclado, mantené la barra espaciadora.</p>
       <section class="tiles" aria-label="Casilleros de la lotería">
@@ -78,7 +88,7 @@
         <h2 id="dialog-title" tabindex="-1" autofocus></h2>
 
         <label class="clue-field" hidden>
-          <textarea id="clue" rows="1" aria-labelledby="dialog-title"></textarea>
+          <textarea id="clue" rows="1" maxlength="12000" aria-labelledby="dialog-title"></textarea>
         </label>
 
         <div class="person-options" role="group" aria-label="Quién lo encontró" hidden>

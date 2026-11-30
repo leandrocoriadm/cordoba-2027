@@ -13,6 +13,16 @@ const editToggle = game.querySelector(".edit-toggle");
 const gameError = game.querySelector(".storage-error");
 const tileGrid = game.querySelector(".tiles");
 const profileKey = "cordoba-2027:perfil";
+const { projectUrl, publishableKey } = document.querySelector("#loteria-script").dataset;
+const sharedEnabled = Boolean(projectUrl && publishableKey);
+const sharedPanel = game.querySelector(".shared-board");
+const sharedForm = sharedPanel.querySelector("form");
+const codeInput = sharedForm.querySelector("input");
+const connectButton = sharedForm.querySelector("button");
+const sharedStatus = sharedPanel.querySelector(".shared-status");
+const sharedImport = sharedPanel.querySelector(".shared-import");
+const sharedCodeKey = `cordoba-2027:codigo:${projectUrl}`;
+const importKey = `cordoba-2027:importacion:${projectUrl}`;
 
 const dialog = document.querySelector(".tile-dialog");
 const form = dialog.querySelector(".tile-form");
@@ -31,6 +41,12 @@ let activeNumber;
 let selectedPerson;
 let pendingProfile;
 let currentProfile;
+let activeTile;
+let sharedCode;
+let sharedTiles = {};
+let requestQueue = Promise.resolve();
+let saving = false;
+let refreshing = false;
 
 function readProfile() {
   try {
@@ -63,6 +79,7 @@ function showProfileChoice() {
 
 function updateScore() {
   const count = tiles.filter((button) => button.dataset.owner === currentProfile).length;
+  if (scoreNumber.textContent === String(count)) return;
   scoreNumber.textContent = count;
   scoreSuffix.textContent = count === 1 ? "objeto" : "objetos";
 }
@@ -116,12 +133,133 @@ game.querySelector(".profile-back").addEventListener("click", () => {
 
 editToggle.addEventListener("click", () => setEditing(!game.hasAttribute("data-editing")));
 
-function readTile(number) {
+function readLocalTile(number) {
   try {
     const tile = JSON.parse(localStorage.getItem(storagePrefix + number));
     return typeof tile?.clue === "string" && tile.clue.trim() ? tile : null;
   } catch {
     return null;
+  }
+}
+
+function readTile(number) {
+  return sharedEnabled ? sharedTiles[number] ?? null : readLocalTile(number);
+}
+
+function refreshBoard() {
+  tiles.forEach((button, index) => renderTile(button, index + 1));
+  updateScore();
+}
+
+function requestBoard(code, payload = {}) {
+  const request = requestQueue.then(async () => {
+    const response = await fetch(new URL("/rest/v1/rpc/cordoba_sync_board", projectUrl), {
+      method: "POST",
+      headers: { apikey: publishableKey, "Content-Type": "application/json" },
+      body: JSON.stringify({ p_code: code, ...payload }),
+      signal: AbortSignal.timeout?.(10000)
+    });
+    if (response.status === 403) throw new Error("code");
+    if (!response.ok) throw new Error("connection");
+    return response.json();
+  });
+  requestQueue = request.catch(() => {});
+  return request;
+}
+
+function applySharedBoard(tiles) {
+  if (JSON.stringify(sharedTiles) !== JSON.stringify(tiles)) {
+    sharedTiles = tiles;
+    refreshBoard();
+  }
+  if (sharedStatus.textContent !== "Tablero compartido conectado") {
+    sharedStatus.textContent = "Tablero compartido conectado";
+  }
+}
+
+async function connectBoard(code) {
+  if (!/^[0-9a-f]{32}$/.test(code)) {
+    sharedStatus.textContent = "Revisá el código y volvé a intentar.";
+    return;
+  }
+
+  connectButton.disabled = true;
+  sharedStatus.textContent = "Conectando al tablero…";
+  try {
+    let previousImport = localStorage.getItem(importKey);
+    const existing = {};
+    const skippedLocally = [];
+    if (previousImport === null) {
+      for (const [index] of tiles.entries()) {
+        const number = index + 1;
+        const tile = readLocalTile(number);
+        if (tile?.clue.length > 12000) {
+          skippedLocally.push(number);
+        } else if (tile) {
+          existing[number] = { clue: tile.clue, owner: ["Lean", "Ori"].includes(tile.owner) ? tile.owner : null };
+        }
+      }
+    }
+    const result = await requestBoard(code, Object.keys(existing).length ? { p_import: existing } : {});
+    if (previousImport === null) {
+      previousImport = [...skippedLocally, ...(result.skipped ?? [])].join(", ");
+      localStorage.setItem(importKey, previousImport);
+    }
+    localStorage.setItem(sharedCodeKey, code);
+    sharedCode = code;
+    codeInput.value = "";
+    sharedForm.hidden = true;
+    tileGrid.hidden = false;
+    editToggle.hidden = false;
+    sharedImport.hidden = !previousImport;
+    sharedImport.textContent = previousImport
+      ? `Las versiones locales de las casillas ${previousImport} se conservaron en este navegador sin copiarse al tablero compartido.`
+      : "";
+    applySharedBoard(result.tiles);
+  } catch (failure) {
+    sharedStatus.textContent = failure.message === "code"
+      ? "El código no coincide con el tablero. Revisalo y volvé a intentar."
+      : "No se pudo conectar al tablero. Volvé a intentar.";
+  } finally {
+    connectButton.disabled = false;
+  }
+}
+
+async function refreshSharedBoard() {
+  if (!sharedCode || document.hidden || refreshing || saving) return;
+  refreshing = true;
+  try {
+    const result = await requestBoard(sharedCode);
+    applySharedBoard(result.tiles);
+  } catch (failure) {
+    if (failure.message === "code") {
+      sharedCode = undefined;
+      sharedTiles = {};
+      refreshBoard();
+      tileGrid.hidden = true;
+      editToggle.hidden = true;
+      sharedForm.hidden = false;
+      sharedStatus.textContent = "Ingresá el código vigente para volver a conectar.";
+    } else {
+      sharedStatus.textContent = "Sin conexión con el tablero. Reintentando…";
+    }
+  } finally {
+    refreshing = false;
+  }
+}
+
+async function saveTile(number, tile, previous) {
+  if (sharedEnabled) {
+    if (!sharedCode) throw new Error("connection");
+    const result = await requestBoard(sharedCode, {
+      p_change: { slot: String(number), previous, tile }
+    });
+    applySharedBoard(result.tiles);
+    if (result.conflict) throw new Error("conflict");
+  } else {
+    localStorage.setItem(storagePrefix + number, JSON.stringify(tile));
+    renderTile(tiles[number - 1], number);
+    updateScore();
   }
 }
 
@@ -152,10 +290,12 @@ function renderSelection(foundBy) {
 }
 
 function openTile(number) {
+  if (saving) return;
   const tile = readTile(number);
   const editing = game.hasAttribute("data-editing");
   const assigning = Boolean(tile) && !editing;
   activeNumber = number;
+  activeTile = tile;
   selectedPerson = null;
   dialog.dataset.mode = assigning ? "assign" : editing ? "edit" : "create";
   heading.textContent = assigning ? tile.clue : editing ? "Editar pista" : "Que hay\nque encontrar?";
@@ -168,21 +308,24 @@ function openTile(number) {
   dialog.showModal();
 }
 
-function clearWinner(button, number, expectedOwner) {
+async function clearWinner(button, number, expectedOwner) {
   const tile = readTile(number);
-  if (tile?.owner !== expectedOwner) return;
+  if (saving || tile?.owner !== expectedOwner) return;
 
+  saving = true;
   try {
-    localStorage.setItem(storagePrefix + number, JSON.stringify({ clue: tile.clue }));
-  } catch {
-    gameError.textContent = "No se pudo quitar al ganador. Volvé a intentar.";
+    await saveTile(number, { clue: tile.clue }, tile);
+  } catch (failure) {
+    gameError.textContent = failure.message === "conflict"
+      ? "La casilla cambió en el otro dispositivo. Revisala antes de volver a intentar."
+      : "No se pudo quitar al ganador. Volvé a intentar.";
     gameError.hidden = false;
     return;
+  } finally {
+    saving = false;
   }
 
   gameError.hidden = true;
-  renderTile(button, number);
-  updateScore();
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
     button.animate([
       { opacity: 0.55, transform: "scale(0.92)" },
@@ -290,9 +433,9 @@ for (const person of people) {
   });
 }
 
-form.addEventListener("submit", (event) => {
+form.addEventListener("submit", async (event) => {
   event.preventDefault();
-  if (confirm.hidden) return;
+  if (confirm.hidden || saving) return;
 
   const current = readTile(activeNumber);
   const assigning = dialog.dataset.mode === "assign";
@@ -301,15 +444,25 @@ form.addEventListener("submit", (event) => {
     owner: assigning ? selectedPerson : current?.owner
   };
 
+  saving = true;
+  confirm.disabled = true;
   try {
-    localStorage.setItem(storagePrefix + activeNumber, JSON.stringify(tile));
-  } catch {
+    await saveTile(activeNumber, tile, activeTile);
+  } catch (failure) {
+    if (failure.message === "conflict") {
+      gameError.textContent = "La casilla cambió en el otro dispositivo. Volvé a abrirla para ver los cambios.";
+      gameError.hidden = false;
+      dialog.close();
+      return;
+    }
     error.hidden = false;
     return;
+  } finally {
+    saving = false;
+    confirm.disabled = false;
   }
 
-  renderTile(tiles[activeNumber - 1], activeNumber);
-  updateScore();
+  gameError.hidden = true;
   dialog.close();
 });
 
@@ -320,11 +473,32 @@ dialog.addEventListener("click", (event) => {
 });
 
 window.addEventListener("storage", (event) => {
-  if (event.key === null || event.key.startsWith(storagePrefix)) {
-    tiles.forEach((button, index) => renderTile(button, index + 1));
-    updateScore();
-  }
+  if (!sharedEnabled && (event.key === null || event.key.startsWith(storagePrefix))) refreshBoard();
 });
+
+if (sharedEnabled) {
+  sharedPanel.hidden = false;
+  sharedForm.hidden = false;
+  tileGrid.hidden = true;
+  editToggle.hidden = true;
+  sharedForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    connectBoard(codeInput.value.toLowerCase().replace(/-/g, "").trim());
+  });
+
+  try {
+    const savedCode = localStorage.getItem(sharedCodeKey);
+    if (savedCode) {
+      codeInput.value = savedCode;
+      connectBoard(savedCode);
+    }
+  } catch {
+    sharedStatus.textContent = "El navegador no permite guardar el código.";
+  }
+  window.setInterval(refreshSharedBoard, 5000);
+  window.addEventListener("focus", refreshSharedBoard);
+  document.addEventListener("visibilitychange", refreshSharedBoard);
+}
 
 const savedProfile = readProfile();
 if (savedProfile) showBoard(savedProfile);

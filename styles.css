@@ -265,6 +265,52 @@ body {
   display: none;
 }
 
+.shared-board {
+  width: 84.5%;
+  margin: 4cqi auto 0;
+  color: var(--ink);
+  text-align: center;
+}
+
+.shared-connect {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--ice);
+  text-align: left;
+}
+
+.shared-connect label {
+  font-weight: 700;
+}
+
+.shared-connect p,
+.shared-status,
+.shared-import {
+  margin: 0;
+}
+
+.shared-status:not(:empty),
+.shared-import {
+  margin-top: 8px;
+}
+
+.shared-connect :is(input, button) {
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--focus);
+  border-radius: 8px;
+  font: inherit;
+}
+
+.shared-connect button {
+  background: var(--ink);
+  color: var(--ice);
+  cursor: pointer;
+}
+
 .tiles {
   display: grid;
   width: 84.5%;
