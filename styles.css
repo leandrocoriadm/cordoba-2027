@@ -234,7 +234,6 @@ body {
   padding: 0;
   place-items: center;
   border: 0;
-  background: #b5e5f3;
   color: #306b86;
   cursor: pointer;
 }
@@ -247,17 +246,19 @@ body {
   top: max(12px, 5cqi);
   left: max(12px, 5.8cqi);
   border-radius: 50%;
+  background: #97dcf0;
+  color: #7ebfd8;
 }
 
 .edit-toggle {
   top: 0;
   right: max(-20px, -3.72vw);
   border-radius: 12px 0 0 12px;
+  background: #c2e8f2;
 }
 
 .edit-toggle[aria-pressed="true"] {
-  background: #306b86;
-  color: var(--ice);
+  box-shadow: inset 0 0 0 2px #306b86;
 }
 
 .board [hidden] {
@@ -278,6 +279,7 @@ body {
 }
 
 .tiles button {
+  position: relative;
   display: grid;
   aspect-ratio: 1;
   min-width: 0;
@@ -291,7 +293,31 @@ body {
   font: 800 clamp(1.35rem, 9cqi, 2.85rem) / 1 "Helvetica Neue", Arial, sans-serif;
   letter-spacing: -0.055em;
   text-shadow: 0 1px 2px rgb(35 77 100 / 55%);
+  -webkit-touch-callout: none;
+  user-select: none;
   cursor: pointer;
+}
+
+.tiles button[data-holding]::after {
+  position: absolute;
+  inset: auto 16% 10%;
+  height: 3px;
+  border-radius: 999px;
+  background: currentColor;
+  content: "";
+  pointer-events: none;
+  transform-origin: left;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tiles button[data-holding]::after {
+    animation: hold-progress var(--hold-duration) linear both;
+  }
+
+  @keyframes hold-progress {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+  }
 }
 
 .board button:focus-visible {
@@ -386,7 +412,7 @@ body:has(.tile-dialog[open]) {
 .tile-form {
   container-type: inline-size;
   width: 83.333%;
-  margin: max(30px, min(27.5svh, calc(100dvh - min(105vw, 560px)))) auto 16px;
+  margin: max(clamp(64px, 16vw, 86px), min(var(--dialog-top, 27.5svh), calc(100dvh - min(105vw, 560px)))) auto 16px;
   transform-origin: 50% 35%;
   translate: 0 6px;
   scale: 0.98;
@@ -437,7 +463,7 @@ body:has(.tile-dialog[open]) {
 }
 
 .tile-dialog:not([data-mode="assign"]) .tile-form {
-  margin-top: max(30px, min(28svh, calc(100dvh - min(105vw, 560px))));
+  --dialog-top: 28svh;
 }
 
 .tile-dialog-card {
@@ -492,8 +518,8 @@ body:has(.tile-dialog[open]) {
 
 .close-dialog {
   position: absolute;
-  top: -7cqi;
-  right: -4.5cqi;
+  right: 0;
+  bottom: calc(100% + max(8px, 2.4cqi));
   display: grid;
   width: max(44px, 13.4cqi);
   aspect-ratio: 1;

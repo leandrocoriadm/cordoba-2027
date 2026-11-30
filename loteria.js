@@ -10,7 +10,7 @@ const score = game.querySelector(".found-count");
 const scoreNumber = score.querySelector("strong");
 const scoreSuffix = score.querySelector("span");
 const editToggle = game.querySelector(".edit-toggle");
-const backError = game.querySelector(".storage-error");
+const gameError = game.querySelector(".storage-error");
 const tileGrid = game.querySelector(".tiles");
 const profileKey = "cordoba-2027:perfil";
 
@@ -25,6 +25,7 @@ const confirm = dialog.querySelector(".confirm-tile");
 const error = dialog.querySelector(".storage-error");
 const tiles = [...tileGrid.querySelectorAll("button")];
 const storagePrefix = "cordoba-2027:casillero:";
+const holdDuration = 2000;
 
 let activeNumber;
 let selectedPerson;
@@ -103,10 +104,11 @@ game.querySelector(".profile-back").addEventListener("click", () => {
   try {
     localStorage.removeItem(profileKey);
   } catch {
-    backError.hidden = false;
+    gameError.textContent = "No se pudo volver a elegir el perfil. Volvé a intentar.";
+    gameError.hidden = false;
     return;
   }
-  backError.hidden = true;
+  gameError.hidden = true;
   currentProfile = undefined;
   setEditing(false);
   showProfileChoice();
@@ -133,6 +135,11 @@ function renderTile(button, number) {
   const details = tile ? `: ${tile.clue}` : "";
   const status = owner ? `, encontrado por ${owner}` : pending ? ", pendiente de asignar" : "";
   button.setAttribute("aria-label", `Casillero ${number}${details}${status}`);
+  if (owner) {
+    button.setAttribute("aria-describedby", "tile-hold-help");
+  } else {
+    button.removeAttribute("aria-describedby");
+  }
 }
 
 function renderSelection(foundBy) {
@@ -161,11 +168,111 @@ function openTile(number) {
   dialog.showModal();
 }
 
+function clearWinner(button, number, expectedOwner) {
+  const tile = readTile(number);
+  if (tile?.owner !== expectedOwner) return;
+
+  try {
+    localStorage.setItem(storagePrefix + number, JSON.stringify({ clue: tile.clue }));
+  } catch {
+    gameError.textContent = "No se pudo quitar al ganador. Volvé a intentar.";
+    gameError.hidden = false;
+    return;
+  }
+
+  gameError.hidden = true;
+  renderTile(button, number);
+  updateScore();
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    button.animate([
+      { opacity: 0.55, transform: "scale(0.92)" },
+      { opacity: 1, transform: "scale(1)" }
+    ], { duration: 450, easing: "cubic-bezier(0.33, 0.12, 0.28, 1)" });
+  }
+}
+
+function bindTile(button, number) {
+  let timer;
+  let pointerStart;
+  let held = false;
+
+  function cancelHold() {
+    clearTimeout(timer);
+    timer = undefined;
+    pointerStart = undefined;
+    button.removeAttribute("data-holding");
+  }
+
+  function startHold() {
+    const owner = button.dataset.owner;
+    if (!owner || game.hasAttribute("data-editing")) return;
+
+    button.setAttribute("data-holding", "");
+    timer = setTimeout(() => {
+      cancelHold();
+      held = true;
+      if (!game.hidden && !game.hasAttribute("data-editing") && !dialog.open) {
+        clearWinner(button, number, owner);
+      }
+    }, holdDuration);
+  }
+
+  button.addEventListener("pointerdown", (event) => {
+    if (!event.isPrimary || event.button !== 0) return;
+    cancelHold();
+    held = false;
+    pointerStart = event;
+    startHold();
+  });
+
+  button.addEventListener("pointermove", (event) => {
+    if (event.pointerId === pointerStart?.pointerId &&
+        Math.hypot(event.clientX - pointerStart.clientX, event.clientY - pointerStart.clientY) > 12) {
+      cancelHold();
+    }
+  });
+
+  for (const type of ["pointerup", "pointercancel", "pointerleave", "lostpointercapture"]) {
+    button.addEventListener(type, (event) => {
+      if (event.pointerId === pointerStart?.pointerId) cancelHold();
+    });
+  }
+
+  button.addEventListener("contextmenu", (event) => {
+    if (timer !== undefined || held) event.preventDefault();
+  });
+
+  button.addEventListener("keydown", (event) => {
+    if (event.repeat) return;
+    if (event.key === " " || event.key === "Enter") {
+      cancelHold();
+      held = false;
+      if (event.key === " ") startHold();
+    }
+  });
+
+  button.addEventListener("keyup", (event) => {
+    if (event.key === " ") cancelHold();
+  });
+  button.addEventListener("blur", cancelHold);
+  document.addEventListener("visibilitychange", cancelHold);
+
+  button.addEventListener("click", () => {
+    cancelHold();
+    if (held) {
+      held = false;
+      return;
+    }
+    openTile(number);
+  });
+}
+
+tileGrid.style.setProperty("--hold-duration", `${holdDuration}ms`);
 tiles.forEach((button, index) => {
   const number = index + 1;
   button.style.setProperty("--tile-index", index);
   renderTile(button, number);
-  button.addEventListener("click", () => openTile(number));
+  bindTile(button, number);
 });
 
 clue.addEventListener("input", () => {
